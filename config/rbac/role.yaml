@@ -1,0 +1,32 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - logging.logging.io
+  resources:
+  - lokirules
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - logging.logging.io
+  resources:
+  - lokirules/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - logging.logging.io
+  resources:
+  - lokirules/status
+  verbs:
+  - get
+  - patch
+  - update
