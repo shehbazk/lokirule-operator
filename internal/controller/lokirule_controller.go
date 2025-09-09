@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 
+	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -48,8 +49,38 @@ type LokiRuleReconciler struct {
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.21.0/pkg/reconcile
 func (r *LokiRuleReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	_ = logf.FromContext(ctx)
+	log := logf.FromContext(ctx)
 
-	// TODO(user): your logic here
+	var deployments appsv1.DeploymentList
+	if err := r.List(ctx, &deployments, client.InNamespace(req.Namespace)); err != nil {
+		log.Error(err, "failed to list deployments")
+		return ctrl.Result{}, err
+	}
+
+	var lokiDeployments []appsv1.Deployment
+	for _, d := range deployments.Items {
+		labels := d.GetLabels()
+		if labels["app.kubernetes.io/name"] == "loki" || labels["app"] == "loki" {
+			lokiDeployments = append(lokiDeployments, d)
+		}
+	}
+
+	if len(lokiDeployments) == 0 {
+		log.Info("No Loki deployments found", "namespace", req.Namespace)
+		return ctrl.Result{}, nil
+	}
+
+	mode := "monolithic"
+	for _, d := range lokiDeployments {
+		if comp, ok := d.Labels["app.kubernetes.io/component"]; ok {
+			// If we see multiple components (distributor, ingester, etc.)
+			// we can conclude it's distributed
+			mode = "distributed"
+			log.Info("Found Loki component", "component", comp, "deployment", d.Name)
+		}
+	}
+
+	log.Info("Derived Loki deployment mode", "mode", mode)
 
 	return ctrl.Result{}, nil
 }
