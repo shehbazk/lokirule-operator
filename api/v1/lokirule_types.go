@@ -85,3 +85,7 @@ type LokiRuleList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []LokiRule `json:"items"`
 }
+
+func init() {
+	SchemeBuilder.Register(&LokiRule{}, &LokiRuleList{})
+}
